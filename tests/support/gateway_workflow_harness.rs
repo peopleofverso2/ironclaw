@@ -258,6 +258,7 @@ impl GatewayWorkflowHarness {
                 transcription: None,
                 document_extraction: None,
                 builder: None,
+                observer: Arc::new(ironclaw::observability::NoopObserver),
             },
             channels,
             None,

@@ -726,6 +726,15 @@ CREATE INDEX IF NOT EXISTS idx_routines_event_triggers
 PRAGMA foreign_keys=ON;
 "#,
     ),
+    (
+        14,
+        "user_timezone",
+        // Add user_timezone column to agent_jobs so background/routine jobs
+        // retain the originating session's timezone context (issue #661).
+        r#"
+ALTER TABLE agent_jobs ADD COLUMN user_timezone TEXT NOT NULL DEFAULT 'UTC';
+"#,
+    ),
 ];
 
 /// Run incremental migrations that haven't been applied yet.

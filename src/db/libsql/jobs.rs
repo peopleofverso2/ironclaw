@@ -31,8 +31,8 @@ impl JobStore for LibSqlBackend {
                     user_id,
                     budget_amount, budget_token, bid_amount, estimated_cost, estimated_time_secs,
                     actual_cost, repair_attempts, max_tokens, total_tokens_used,
-                    created_at, started_at, completed_at
-                ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20)
+                    created_at, started_at, completed_at, user_timezone
+                ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21)
                 ON CONFLICT (id) DO UPDATE SET
                     title = excluded.title,
                     description = excluded.description,
@@ -46,7 +46,8 @@ impl JobStore for LibSqlBackend {
                     max_tokens = excluded.max_tokens,
                     total_tokens_used = excluded.total_tokens_used,
                     started_at = excluded.started_at,
-                    completed_at = excluded.completed_at
+                    completed_at = excluded.completed_at,
+                    user_timezone = excluded.user_timezone
                 "#,
                 params![
                     ctx.job_id.to_string(),
@@ -69,6 +70,7 @@ impl JobStore for LibSqlBackend {
                     fmt_ts(&ctx.created_at),
                     fmt_opt_ts(&ctx.started_at),
                     fmt_opt_ts(&ctx.completed_at),
+                    ctx.user_timezone.as_str(),
                 ],
             )
             .await
@@ -84,7 +86,7 @@ impl JobStore for LibSqlBackend {
                 SELECT id, conversation_id, title, description, category, status, user_id,
                        budget_amount, budget_token, bid_amount, estimated_cost, estimated_time_secs,
                        actual_cost, repair_attempts, max_tokens, total_tokens_used,
-                       created_at, started_at, completed_at
+                       created_at, started_at, completed_at, user_timezone
                 FROM agent_jobs WHERE id = ?1
                 "#,
                 params![id.to_string()],
@@ -131,9 +133,7 @@ impl JobStore for LibSqlBackend {
                     tool_output_stash: std::sync::Arc::new(tokio::sync::RwLock::new(
                         std::collections::HashMap::new(),
                     )),
-                    // TODO(#661): persist user_timezone in agent_jobs table so
-                    // background/routine jobs retain the session's timezone context.
-                    user_timezone: "UTC".to_string(),
+                    user_timezone: get_opt_text(&row, 19).unwrap_or_else(|| "UTC".to_string()),
                 }))
             }
             None => Ok(None),

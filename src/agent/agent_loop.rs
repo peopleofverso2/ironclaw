@@ -148,6 +148,8 @@ pub struct AgentDeps {
     pub document_extraction: Option<Arc<crate::document_extraction::DocumentExtractionMiddleware>>,
     /// Software builder for self-repair tool rebuilding.
     pub builder: Option<Arc<dyn crate::tools::SoftwareBuilder>>,
+    /// Observability backend for lifecycle events and metrics.
+    pub observer: Arc<dyn crate::observability::Observer>,
 }
 
 /// The main agent that coordinates all components.

@@ -57,6 +57,7 @@ pub struct AppComponents {
     pub catalog_entries: Vec<crate::extensions::RegistryEntry>,
     pub dev_loaded_tool_names: Vec<String>,
     pub builder: Option<Arc<dyn crate::tools::SoftwareBuilder>>,
+    pub observer: Arc<dyn crate::observability::Observer>,
 }
 
 /// Options that control optional init phases.
@@ -644,7 +645,9 @@ impl AppBuilder {
             use crate::secrets::{InMemorySecretsStore, SecretsCrypto};
             let ephemeral_key =
                 secrecy::SecretString::from(crate::secrets::keychain::generate_master_key_hex());
-            let crypto = Arc::new(SecretsCrypto::new(ephemeral_key).expect("ephemeral crypto"));
+            let crypto = Arc::new(SecretsCrypto::new(ephemeral_key).map_err(|e| {
+                anyhow::anyhow!("failed to create ephemeral secrets crypto: {e}")
+            })?);
             tracing::debug!("Using ephemeral in-memory secrets store for extension manager");
             Arc::new(InMemorySecretsStore::new(crypto))
         };
@@ -802,6 +805,8 @@ impl AppBuilder {
             tools.count()
         );
 
+        let observer: Arc<dyn crate::observability::Observer> =
+            Arc::from(crate::observability::create_observer(&self.config.observability));
         Ok(AppComponents {
             config: self.config,
             db: self.db,
@@ -828,6 +833,7 @@ impl AppBuilder {
             catalog_entries,
             dev_loaded_tool_names,
             builder,
+            observer,
         })
     }
 }

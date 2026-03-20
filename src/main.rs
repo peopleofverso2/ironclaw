@@ -396,7 +396,7 @@ async fn async_main() -> anyhow::Result<()> {
         webhook_server_addr = Some(
             format!("{}:{}", host, port)
                 .parse()
-                .expect("HttpConfig host:port must be a valid SocketAddr"),
+                .map_err(|e| anyhow::anyhow!("HttpConfig host:port is not a valid SocketAddr: {e}"))?,
         );
         channel_names.push("http".to_string());
         channels.add(Box::new(http_channel)).await;
@@ -749,6 +749,7 @@ async fn async_main() -> anyhow::Result<()> {
             ironclaw::document_extraction::DocumentExtractionMiddleware::new(),
         )),
         builder: components.builder,
+        observer: components.observer,
     };
 
     let mut agent = Agent::new(

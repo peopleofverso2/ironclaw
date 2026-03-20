@@ -565,6 +565,35 @@ impl ConversationStore for LibSqlBackend {
             .map_err(|e| DatabaseError::Query(e.to_string()))?;
         Ok(found.is_some())
     }
+
+    async fn find_conversation_by_metadata_value(
+        &self,
+        key: &str,
+        value: &str,
+    ) -> Result<Option<Uuid>, DatabaseError> {
+        let conn = self.connect().await?;
+        // libSQL stores metadata as TEXT (JSON). Use json_extract to query.
+        let mut rows = conn
+            .query(
+                "SELECT id FROM conversations WHERE json_extract(metadata, '$.' || ?1) = ?2 LIMIT 1",
+                libsql::params![key, value],
+            )
+            .await
+            .map_err(|e| DatabaseError::Query(e.to_string()))?;
+        match rows
+            .next()
+            .await
+            .map_err(|e| DatabaseError::Query(e.to_string()))?
+        {
+            Some(row) => {
+                let id_str: String = row
+                    .get::<String>(0)
+                    .map_err(|e| DatabaseError::Query(e.to_string()))?;
+                Ok(id_str.parse().ok())
+            }
+            None => Ok(None),
+        }
+    }
 }
 
 #[cfg(test)]

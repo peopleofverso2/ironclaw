@@ -394,6 +394,16 @@ pub trait ConversationStore: Send + Sync {
         conversation_id: Uuid,
         user_id: &str,
     ) -> Result<bool, DatabaseError>;
+
+    /// Find a conversation whose JSON metadata contains a top-level key with the given value.
+    ///
+    /// Returns `Some(conversation_id)` if found, `None` otherwise.
+    /// Used for idempotency checks on reimport.
+    async fn find_conversation_by_metadata_value(
+        &self,
+        key: &str,
+        value: &str,
+    ) -> Result<Option<Uuid>, DatabaseError>;
 }
 
 #[async_trait]

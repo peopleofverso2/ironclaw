@@ -199,6 +199,7 @@ mod tests {
             transcription: None,
             document_extraction: None,
             builder: None,
+            observer: Arc::new(ironclaw::observability::NoopObserver),
         };
 
         let gateway = Arc::new(TestChannel::new());

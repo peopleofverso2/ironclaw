@@ -212,6 +212,16 @@ impl ConversationStore for PgBackend {
             .conversation_belongs_to_user(conversation_id, user_id)
             .await
     }
+
+    async fn find_conversation_by_metadata_value(
+        &self,
+        key: &str,
+        value: &str,
+    ) -> Result<Option<Uuid>, DatabaseError> {
+        self.store
+            .find_conversation_by_metadata_value(key, value)
+            .await
+    }
 }
 
 // ==================== JobStore ====================

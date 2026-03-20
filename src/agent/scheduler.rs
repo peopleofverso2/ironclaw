@@ -327,6 +327,19 @@ impl Scheduler {
         parent_id: Uuid,
         task: Task,
     ) -> Result<oneshot::Receiver<Result<TaskOutput, Error>>, JobError> {
+        self.spawn_subtask_with_approval(parent_id, task, None).await
+    }
+
+    /// Schedule a sub-task with an explicit [`ApprovalContext`].
+    ///
+    /// When `approval` is `Some`, the sub-task's tool calls honour the
+    /// parent job's approval policy (e.g. autonomous pre-approval).
+    pub async fn spawn_subtask_with_approval(
+        &self,
+        parent_id: Uuid,
+        task: Task,
+        approval: Option<ApprovalContext>,
+    ) -> Result<oneshot::Receiver<Result<TaskOutput, Error>>, JobError> {
         let task_id = Uuid::new_v4();
         let (result_tx, result_rx) = oneshot::channel();
 
@@ -348,14 +361,12 @@ impl Scheduler {
                 let context_manager = self.context_manager.clone();
                 let safety = self.safety.clone();
 
-                // TODO: propagate parent job's ApprovalContext here when subtasks
-                // are used in autonomous/routine paths (currently only used in tests).
                 tokio::spawn(async move {
                     let result = Self::execute_tool_task(
                         tools,
                         context_manager,
                         safety,
-                        None,
+                        approval,
                         tool_parent_id,
                         &tool_name,
                         params,
@@ -435,6 +446,16 @@ impl Scheduler {
         parent_id: Uuid,
         tasks: Vec<Task>,
     ) -> Vec<Result<TaskOutput, Error>> {
+        self.spawn_batch_with_approval(parent_id, tasks, None).await
+    }
+
+    /// Schedule multiple tasks in parallel with an explicit [`ApprovalContext`].
+    pub async fn spawn_batch_with_approval(
+        &self,
+        parent_id: Uuid,
+        tasks: Vec<Task>,
+        approval: Option<ApprovalContext>,
+    ) -> Vec<Result<TaskOutput, Error>> {
         if tasks.is_empty() {
             return Vec::new();
         }
@@ -443,7 +464,10 @@ impl Scheduler {
 
         // Spawn all tasks
         for task in tasks {
-            match self.spawn_subtask(parent_id, task).await {
+            match self
+                .spawn_subtask_with_approval(parent_id, task, approval.clone())
+                .await
+            {
                 Ok(rx) => receivers.push(Some(rx)),
                 Err(e) => {
                     // Store the error directly

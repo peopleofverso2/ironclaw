@@ -359,15 +359,20 @@ pub async fn start_server(
 
     // CORS: restrict to same-origin by default. Only localhost/127.0.0.1
     // origins are allowed, since the gateway is a local-first service.
+    let origin_ip: header::HeaderValue = format!("http://{}:{}", addr.ip(), addr.port())
+        .parse()
+        .map_err(|e| crate::error::ChannelError::StartupFailed {
+            name: "web".to_string(),
+            reason: format!("invalid CORS origin for {addr}: {e}"),
+        })?;
+    let origin_localhost: header::HeaderValue = format!("http://localhost:{}", addr.port())
+        .parse()
+        .map_err(|e| crate::error::ChannelError::StartupFailed {
+            name: "web".to_string(),
+            reason: format!("invalid CORS origin for localhost:{}: {e}", addr.port()),
+        })?;
     let cors = CorsLayer::new()
-        .allow_origin([
-            format!("http://{}:{}", addr.ip(), addr.port())
-                .parse()
-                .expect("valid origin"),
-            format!("http://localhost:{}", addr.port())
-                .parse()
-                .expect("valid origin"),
-        ])
+        .allow_origin([origin_ip, origin_localhost])
         .allow_methods([
             axum::http::Method::GET,
             axum::http::Method::POST,

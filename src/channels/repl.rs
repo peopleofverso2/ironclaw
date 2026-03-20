@@ -325,12 +325,13 @@ impl Channel for ReplChannel {
             }
 
             // Set up rustyline
-            let config = Config::builder()
-                .history_ignore_dups(true)
-                .expect("valid config")
-                .auto_add_history(true)
-                .completion_type(CompletionType::List)
-                .build();
+            let config = match Config::builder().history_ignore_dups(true) {
+                Ok(b) => b.auto_add_history(true).completion_type(CompletionType::List).build(),
+                Err(e) => {
+                    eprintln!("Failed to configure line editor: {e}");
+                    return;
+                }
+            };
 
             let mut rl = match Editor::with_config(config) {
                 Ok(editor) => editor,

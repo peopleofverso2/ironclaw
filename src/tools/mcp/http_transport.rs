@@ -29,17 +29,17 @@ pub struct HttpMcpTransport {
 impl HttpMcpTransport {
     /// Create a new HTTP transport for the given server URL.
     pub fn new(server_url: impl Into<String>, server_name: impl Into<String>) -> Self {
+        // reqwest::Client::builder().build() only fails if the TLS backend
+        // cannot initialize, which does not happen with the default rustls
+        // feature set (same as reqwest's own `Client::new()`).
+        let http_client = reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(30))
+            .build()
+            .unwrap_or_else(|_| reqwest::Client::new());
         Self {
             server_url: server_url.into(),
             server_name: server_name.into(),
-            // reqwest::Client::builder().build() only fails if the TLS backend
-            // cannot initialize, which does not happen with the default rustls
-            // feature set. Panic is acceptable here (same as reqwest's own
-            // `Client::new()`).
-            http_client: reqwest::Client::builder()
-                .timeout(std::time::Duration::from_secs(30))
-                .build()
-                .expect("Failed to create HTTP client"), // safety: TLS init with default rustls cannot fail
+            http_client,
             session_manager: None,
             custom_headers: HashMap::new(),
         }

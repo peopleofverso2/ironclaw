@@ -47,11 +47,26 @@ pub async fn import_conversation_atomic(
     }
 
     // PHASE 2: Create the conversation (single atomic operation from DB perspective)
-    // TODO: Add idempotency check when Database trait supports metadata-based lookups
     let metadata = json!({
         "openclaw_conversation_id": conv.id,
         "openclaw_channel": conv.channel,
     });
+
+    // Idempotency: skip if this OpenClaw conversation was already imported.
+    if let Some(existing_id) = db
+        .find_conversation_by_metadata_value("openclaw_conversation_id", &conv.id)
+        .await
+        .map_err(|e| ImportError::Database(e.to_string()))?
+    {
+        tracing::debug!(
+            openclaw_id = %conv.id,
+            conversation_id = %existing_id,
+            "Skipping already-imported conversation"
+        );
+        return Err(ImportError::AlreadyExists {
+            id: existing_id.to_string(),
+        });
+    }
 
     let conv_id = db
         .create_conversation_with_metadata(&conv.channel, &opts.user_id, &metadata)

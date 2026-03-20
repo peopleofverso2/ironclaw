@@ -1200,6 +1200,7 @@ mod tests {
             transcription: None,
             document_extraction: None,
             builder: None,
+            observer: Arc::new(crate::observability::NoopObserver),
         };
 
         Agent::new(
@@ -2071,6 +2072,7 @@ mod tests {
             transcription: None,
             document_extraction: None,
             builder: None,
+            observer: Arc::new(crate::observability::NoopObserver),
         };
 
         Agent::new(
@@ -2190,6 +2192,7 @@ mod tests {
                 transcription: None,
                 document_extraction: None,
                 builder: None,
+                observer: Arc::new(crate::observability::NoopObserver),
             };
 
             Agent::new(

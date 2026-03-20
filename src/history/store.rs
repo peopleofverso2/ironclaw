@@ -155,8 +155,8 @@ impl Store {
                 user_id,
                 budget_amount, budget_token, bid_amount, estimated_cost, estimated_time_secs,
                 actual_cost, repair_attempts, max_tokens, total_tokens_used,
-                created_at, started_at, completed_at
-            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
+                created_at, started_at, completed_at, user_timezone
+            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
             ON CONFLICT (id) DO UPDATE SET
                 title = EXCLUDED.title,
                 description = EXCLUDED.description,
@@ -170,7 +170,8 @@ impl Store {
                 max_tokens = EXCLUDED.max_tokens,
                 total_tokens_used = EXCLUDED.total_tokens_used,
                 started_at = EXCLUDED.started_at,
-                completed_at = EXCLUDED.completed_at
+                completed_at = EXCLUDED.completed_at,
+                user_timezone = EXCLUDED.user_timezone
             "#,
             &[
                 &ctx.job_id,
@@ -193,6 +194,7 @@ impl Store {
                 &ctx.created_at,
                 &ctx.started_at,
                 &ctx.completed_at,
+                &ctx.user_timezone,
             ],
         )
         .await?;
@@ -210,7 +212,7 @@ impl Store {
                 SELECT id, conversation_id, title, description, category, status, user_id,
                        budget_amount, budget_token, bid_amount, estimated_cost, estimated_time_secs,
                        actual_cost, repair_attempts, max_tokens, total_tokens_used,
-                       created_at, started_at, completed_at
+                       created_at, started_at, completed_at, user_timezone
                 FROM agent_jobs WHERE id = $1
                 "#,
                 &[&id],
@@ -255,9 +257,9 @@ impl Store {
                     tool_output_stash: std::sync::Arc::new(tokio::sync::RwLock::new(
                         std::collections::HashMap::new(),
                     )),
-                    // TODO(#661): persist user_timezone in agent_jobs table so
-                    // background/routine jobs retain the session's timezone context.
-                    user_timezone: "UTC".to_string(),
+                    user_timezone: row
+                        .get::<_, Option<String>>("user_timezone")
+                        .unwrap_or_else(|| "UTC".to_string()),
                 }))
             }
             None => Ok(None),
@@ -1777,6 +1779,22 @@ impl Store {
             )
             .await?;
         Ok(row.is_some())
+    }
+
+    /// Find a conversation by a top-level metadata key/value pair.
+    pub async fn find_conversation_by_metadata_value(
+        &self,
+        key: &str,
+        value: &str,
+    ) -> Result<Option<Uuid>, DatabaseError> {
+        let conn = self.conn().await?;
+        let row = conn
+            .query_opt(
+                "SELECT id FROM conversations WHERE metadata->>$1 = $2 LIMIT 1",
+                &[&key, &value],
+            )
+            .await?;
+        Ok(row.map(|r| r.get("id")))
     }
 
     /// Load messages for a conversation with cursor-based pagination.

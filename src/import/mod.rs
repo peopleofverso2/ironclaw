@@ -90,4 +90,7 @@ pub enum ImportError {
 
     #[error("Invalid UTF-8: {0}")]
     InvalidUtf8(String),
+
+    #[error("Already imported (existing ID: {id})")]
+    AlreadyExists { id: String },
 }

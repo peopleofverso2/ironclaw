@@ -643,6 +643,7 @@ impl TestRigBuilder {
             transcription: None,
             document_extraction: None,
             builder: None,
+            observer: Arc::new(ironclaw::observability::NoopObserver),
         };
 
         // 7. Create TestChannel and ChannelManager.
