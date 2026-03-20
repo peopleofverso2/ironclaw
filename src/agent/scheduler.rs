@@ -327,7 +327,8 @@ impl Scheduler {
         parent_id: Uuid,
         task: Task,
     ) -> Result<oneshot::Receiver<Result<TaskOutput, Error>>, JobError> {
-        self.spawn_subtask_with_approval(parent_id, task, None).await
+        self.spawn_subtask_with_approval(parent_id, task, None)
+            .await
     }
 
     /// Schedule a sub-task with an explicit [`ApprovalContext`].
