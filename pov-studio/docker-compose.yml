@@ -1,0 +1,6 @@
+services:
+  pov-studio:
+    build: .
+    ports:
+      - "3080:80"
+    restart: unless-stopped
