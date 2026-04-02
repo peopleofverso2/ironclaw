@@ -51,6 +51,9 @@ pub enum Error {
 
     #[error("Routine error: {0}")]
     Routine(#[from] RoutineError),
+
+    #[error("VM service error: {0}")]
+    VmService(#[from] crate::vm::VmServiceError),
 }
 
 /// Configuration-related errors.

@@ -58,6 +58,7 @@ pub use crate::llm::config::{
     RegistryProviderConfig,
 };
 pub use crate::llm::session::SessionConfig;
+pub use crate::vm::VmServiceConfig;
 
 // Thread-safe env var override helpers (replaces unsafe `std::env::set_var`
 // for mid-process env mutations in multi-threaded contexts).
@@ -99,6 +100,8 @@ pub struct Config {
     pub transcription: TranscriptionConfig,
     pub search: WorkspaceSearchConfig,
     pub observability: crate::observability::ObservabilityConfig,
+    /// VM service layer (services.verso.fr).
+    pub vm_services: VmServiceConfig,
     /// Channel-relay integration (Slack via external relay service).
     /// Present only when both `CHANNEL_RELAY_URL` and `CHANNEL_RELAY_API_KEY` are set.
     pub relay: Option<RelayConfig>,
@@ -176,6 +179,7 @@ impl Config {
             transcription: TranscriptionConfig::default(),
             search: WorkspaceSearchConfig::default(),
             observability: crate::observability::ObservabilityConfig::default(),
+            vm_services: VmServiceConfig::default(),
             relay: None,
         }
     }
@@ -328,6 +332,7 @@ impl Config {
             observability: crate::observability::ObservabilityConfig {
                 backend: std::env::var("OBSERVABILITY_BACKEND").unwrap_or_else(|_| "none".into()),
             },
+            vm_services: VmServiceConfig::resolve(settings)?,
             relay: RelayConfig::from_env(),
         })
     }
